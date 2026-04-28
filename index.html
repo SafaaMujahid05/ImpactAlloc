@@ -1,0 +1,1546 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ImpactAlloc — AI Volunteer Coordination</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600;1,9..40,300&family=Syne:wght@600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* ─── DESIGN TOKENS ─────────────────────────────────────── */
+:root {
+  --teal:        #1D9E75;
+  --teal-dark:   #0F6E52;
+  --teal-mid:    #168A64;
+  --teal-light:  #E0F5EE;
+  --teal-glow:   rgba(29,158,117,.12);
+  --red:         #D85A30;
+  --red-bg:      #FDF0EB;
+  --amber:       #C07B1A;
+  --amber-bg:    #FEF4E2;
+  --green:       #3A7D11;
+  --green-bg:    #EBF5DC;
+  --indigo:      #5046E4;
+  --indigo-bg:   #EEEDFD;
+  --sky:         #1A6FBF;
+  --sky-bg:      #E5F0FB;
+  --bg:          #F4F6F4;
+  --surface:     #FFFFFF;
+  --surface-2:   #F8FAF8;
+  --border:      rgba(0,0,0,.08);
+  --border-mid:  rgba(0,0,0,.12);
+  --text-1:      #111C16;
+  --text-2:      #4A5C52;
+  --text-3:      #8A9E92;
+  --sidebar-w:   224px;
+  --header-h:    60px;
+  --radius-sm:   6px;
+  --radius-md:   10px;
+  --radius-lg:   14px;
+  --radius-xl:   20px;
+  --shadow-sm:   0 1px 3px rgba(0,0,0,.06), 0 1px 2px rgba(0,0,0,.04);
+  --shadow-md:   0 4px 16px rgba(0,0,0,.07), 0 1px 3px rgba(0,0,0,.04);
+  --shadow-lg:   0 12px 40px rgba(0,0,0,.10), 0 2px 8px rgba(0,0,0,.04);
+  --transition:  all .2s cubic-bezier(.4,0,.2,1);
+}
+
+/* ─── RESET & BASE ─────────────────────────────────────── */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html { height: 100%; }
+body {
+  font-family: 'DM Sans', sans-serif;
+  background: var(--bg);
+  color: var(--text-1);
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  font-size: 14px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+button { font-family: inherit; cursor: pointer; }
+input, select { font-family: inherit; }
+
+/* ─── LAYOUT SHELL ─────────────────────────────────────── */
+.app { display: flex; height: 100vh; overflow: hidden; }
+
+/* ─── SIDEBAR ──────────────────────────────────────────── */
+.sidebar {
+  width: var(--sidebar-w);
+  background: var(--text-1);
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
+  position: relative;
+  z-index: 20;
+}
+.sidebar-brand {
+  padding: 22px 20px 18px;
+  border-bottom: 1px solid rgba(255,255,255,.07);
+}
+.brand-logo {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.brand-icon {
+  width: 32px; height: 32px;
+  background: var(--teal);
+  border-radius: var(--radius-sm);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+.brand-icon svg { width: 18px; height: 18px; }
+.brand-name {
+  font-family: 'Syne', sans-serif;
+  font-size: 17px;
+  font-weight: 700;
+  color: #fff;
+  letter-spacing: -.3px;
+}
+.brand-tagline {
+  font-size: 10px;
+  color: rgba(255,255,255,.35);
+  margin-top: 2px;
+  letter-spacing: .04em;
+  text-transform: uppercase;
+}
+.sidebar-nav {
+  flex: 1;
+  padding: 16px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  overflow-y: auto;
+}
+.nav-section-label {
+  font-size: 10px;
+  font-weight: 500;
+  color: rgba(255,255,255,.25);
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  padding: 12px 10px 6px;
+}
+.nav-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 12px;
+  border-radius: var(--radius-md);
+  color: rgba(255,255,255,.5);
+  font-size: 13.5px;
+  font-weight: 400;
+  cursor: pointer;
+  transition: var(--transition);
+  border: none;
+  background: none;
+  width: 100%;
+  text-align: left;
+  position: relative;
+}
+.nav-item:hover { color: rgba(255,255,255,.85); background: rgba(255,255,255,.06); }
+.nav-item.active { color: #fff; background: rgba(29,158,117,.25); font-weight: 500; }
+.nav-item.active::before {
+  content: '';
+  position: absolute;
+  left: 0; top: 50%;
+  transform: translateY(-50%);
+  width: 3px; height: 18px;
+  background: var(--teal);
+  border-radius: 0 3px 3px 0;
+}
+.nav-icon { width: 18px; height: 18px; opacity: .7; flex-shrink: 0; }
+.nav-item.active .nav-icon { opacity: 1; }
+.nav-badge {
+  margin-left: auto;
+  font-size: 10px;
+  font-weight: 600;
+  background: var(--red);
+  color: white;
+  padding: 1px 6px;
+  border-radius: 20px;
+  min-width: 18px;
+  text-align: center;
+}
+.nav-badge.warn { background: var(--amber); }
+.sidebar-footer {
+  padding: 14px 10px;
+  border-top: 1px solid rgba(255,255,255,.07);
+}
+.user-pill {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+  border-radius: var(--radius-md);
+}
+.user-avatar {
+  width: 30px; height: 30px;
+  background: var(--teal);
+  border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 12px; font-weight: 600; color: white;
+  flex-shrink: 0;
+}
+.user-name { font-size: 12.5px; color: rgba(255,255,255,.7); font-weight: 500; }
+.user-role { font-size: 10.5px; color: rgba(255,255,255,.3); }
+
+/* ─── MAIN CONTENT ─────────────────────────────────────── */
+.main { flex: 1; display: flex; flex-direction: column; overflow: hidden; min-width: 0; }
+
+/* ─── TOP BAR ──────────────────────────────────────────── */
+.topbar {
+  height: var(--header-h);
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  padding: 0 24px;
+  gap: 16px;
+  flex-shrink: 0;
+  position: sticky; top: 0; z-index: 10;
+}
+.topbar-title {
+  font-family: 'Syne', sans-serif;
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--text-1);
+  flex: 1;
+  letter-spacing: -.2px;
+}
+.topbar-chips { display: flex; gap: 8px; align-items: center; }
+.chip {
+  display: flex; align-items: center; gap: 6px;
+  padding: 5px 12px;
+  border-radius: 20px;
+  font-size: 12px;
+  font-weight: 500;
+  border: none;
+  cursor: pointer;
+  transition: var(--transition);
+}
+.chip-red { background: var(--red-bg); color: var(--red); }
+.chip-red:hover { background: #fce0d5; }
+.chip-teal { background: var(--teal-light); color: var(--teal-dark); }
+.chip-teal:hover { background: #c4eadf; }
+.chip-outline {
+  background: transparent;
+  border: 1px solid var(--border-mid);
+  color: var(--text-2);
+}
+.chip-outline:hover { background: var(--bg); }
+.status-dot {
+  width: 7px; height: 7px;
+  border-radius: 50%;
+  background: var(--teal);
+  box-shadow: 0 0 0 3px var(--teal-light);
+  animation: pulse 2s infinite;
+}
+@keyframes pulse {
+  0%,100% { box-shadow: 0 0 0 3px var(--teal-light); }
+  50% { box-shadow: 0 0 0 6px rgba(29,158,117,.1); }
+}
+
+/* ─── PAGE AREA ────────────────────────────────────────── */
+.page-area { flex: 1; overflow-y: auto; }
+.page { display: none; padding: 24px; animation: fadeSlide .25s ease; }
+.page.active { display: block; }
+@keyframes fadeSlide {
+  from { opacity: 0; transform: translateY(6px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+/* ─── GRID SYSTEM ──────────────────────────────────────── */
+.g1 { display: grid; grid-template-columns: 1fr; gap: 16px; }
+.g2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.g3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 16px; }
+.g4 { display: grid; grid-template-columns: repeat(4,1fr); gap: 14px; }
+.g2-3 { display: grid; grid-template-columns: 2fr 3fr; gap: 16px; }
+.g3-2 { display: grid; grid-template-columns: 3fr 2fr; gap: 16px; }
+.mb12 { margin-bottom: 12px; }
+.mb16 { margin-bottom: 16px; }
+.mb24 { margin-bottom: 24px; }
+
+/* ─── CARDS ─────────────────────────────────────────────── */
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: 18px 20px;
+  box-shadow: var(--shadow-sm);
+}
+.card-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 16px;
+}
+.card-title {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--text-3);
+  text-transform: uppercase;
+  letter-spacing: .07em;
+}
+.card-action {
+  font-size: 12px;
+  color: var(--teal);
+  background: none;
+  border: none;
+  cursor: pointer;
+  font-family: inherit;
+  font-weight: 500;
+  padding: 4px 8px;
+  border-radius: var(--radius-sm);
+  transition: var(--transition);
+}
+.card-action:hover { background: var(--teal-light); }
+
+/* ─── KPI CARDS ─────────────────────────────────────────── */
+.kpi {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: 18px 20px;
+  box-shadow: var(--shadow-sm);
+  position: relative;
+  overflow: hidden;
+  transition: var(--transition);
+}
+.kpi:hover { box-shadow: var(--shadow-md); transform: translateY(-1px); }
+.kpi-accent { position: absolute; top: 0; left: 0; right: 0; height: 3px; border-radius: var(--radius-lg) var(--radius-lg) 0 0; }
+.kpi-icon {
+  width: 36px; height: 36px;
+  border-radius: var(--radius-md);
+  display: flex; align-items: center; justify-content: center;
+  margin-bottom: 12px;
+}
+.kpi-icon svg { width: 18px; height: 18px; }
+.kpi-value {
+  font-family: 'Syne', sans-serif;
+  font-size: 30px;
+  font-weight: 700;
+  color: var(--text-1);
+  line-height: 1;
+  margin-bottom: 4px;
+  letter-spacing: -.5px;
+}
+.kpi-label { font-size: 12.5px; color: var(--text-2); }
+.kpi-delta {
+  font-size: 11.5px;
+  margin-top: 8px;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-weight: 500;
+}
+.delta-up { color: var(--teal); }
+.delta-down { color: var(--red); }
+.delta-warn { color: var(--amber); }
+
+/* ─── BADGES ─────────────────────────────────────────────── */
+.badge {
+  display: inline-flex; align-items: center; gap: 4px;
+  font-size: 11px; font-weight: 600;
+  padding: 3px 9px; border-radius: 20px;
+  line-height: 1.4;
+}
+.badge::before { content: ''; width: 5px; height: 5px; border-radius: 50%; flex-shrink: 0; }
+.badge-crit { background: var(--red-bg); color: var(--red); }
+.badge-crit::before { background: var(--red); }
+.badge-high { background: var(--amber-bg); color: var(--amber); }
+.badge-high::before { background: var(--amber); }
+.badge-med  { background: var(--green-bg); color: var(--green); }
+.badge-med::before  { background: var(--green); }
+.badge-done { background: var(--teal-light); color: var(--teal-dark); }
+.badge-done::before { background: var(--teal); }
+.badge-proc { background: var(--amber-bg); color: var(--amber); }
+.badge-proc::before { background: var(--amber); }
+
+/* ─── SKILL TAGS ─────────────────────────────────────────── */
+.tag {
+  display: inline-block;
+  font-size: 11px; font-weight: 500;
+  padding: 2px 8px;
+  border-radius: 4px;
+  background: var(--bg);
+  color: var(--text-2);
+  border: 1px solid var(--border-mid);
+}
+.tag-teal { background: var(--teal-light); color: var(--teal-dark); border-color: rgba(29,158,117,.2); }
+.tag-indigo { background: var(--indigo-bg); color: var(--indigo); border-color: rgba(80,70,228,.15); }
+
+/* ─── BUTTONS ─────────────────────────────────────────────── */
+.btn {
+  display: inline-flex; align-items: center; gap: 7px;
+  padding: 8px 16px; border-radius: var(--radius-md);
+  font-size: 13px; font-weight: 500;
+  border: none; cursor: pointer;
+  transition: var(--transition);
+  font-family: inherit;
+}
+.btn-primary { background: var(--teal); color: white; }
+.btn-primary:hover { background: var(--teal-dark); }
+.btn-primary:active { transform: scale(.98); }
+.btn-ghost {
+  background: transparent;
+  border: 1px solid var(--border-mid);
+  color: var(--text-2);
+}
+.btn-ghost:hover { background: var(--bg); color: var(--text-1); }
+.btn-sm { padding: 5px 12px; font-size: 12px; }
+.btn-xs { padding: 3px 9px; font-size: 11px; border-radius: var(--radius-sm); }
+.btn-danger { background: var(--red-bg); color: var(--red); }
+.btn-danger:hover { background: #fad5c6; }
+
+/* ─── FORM CONTROLS ──────────────────────────────────────── */
+.search-row { display: flex; gap: 10px; align-items: center; margin-bottom: 16px; flex-wrap: wrap; }
+.input-wrap { position: relative; flex: 1; min-width: 180px; }
+.input-wrap svg { position: absolute; left: 11px; top: 50%; transform: translateY(-50%); width: 15px; height: 15px; color: var(--text-3); pointer-events: none; }
+.inp {
+  width: 100%; padding: 9px 12px 9px 34px;
+  border: 1px solid var(--border-mid); border-radius: var(--radius-md);
+  background: var(--surface); color: var(--text-1);
+  font-size: 13px; font-family: inherit;
+  transition: var(--transition); outline: none;
+}
+.inp:focus { border-color: var(--teal); box-shadow: 0 0 0 3px var(--teal-glow); }
+.sel {
+  padding: 9px 12px;
+  border: 1px solid var(--border-mid); border-radius: var(--radius-md);
+  background: var(--surface); color: var(--text-1);
+  font-size: 13px; font-family: inherit;
+  cursor: pointer; outline: none;
+  appearance: none; padding-right: 30px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' fill='none' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%238A9E92' stroke-width='1.5' stroke-linecap='round'/%3E%3C/svg%3E");
+  background-repeat: no-repeat; background-position: right 10px center;
+  transition: var(--transition);
+}
+.sel:focus { border-color: var(--teal); box-shadow: 0 0 0 3px var(--teal-glow); }
+.sel-full { width: 100%; }
+
+/* ─── NEEDS TABLE ─────────────────────────────────────────── */
+.need-row {
+  display: flex; align-items: center; gap: 12px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--border);
+  transition: var(--transition);
+}
+.need-row:last-child { border-bottom: none; }
+.need-row:hover { background: var(--surface-2); margin: 0 -8px; padding-left: 8px; padding-right: 8px; border-radius: var(--radius-md); border-color: transparent; }
+.need-title { font-size: 13.5px; font-weight: 500; color: var(--text-1); }
+.need-meta { font-size: 12px; color: var(--text-3); margin-top: 2px; }
+.vol-gap {
+  text-align: right; min-width: 56px;
+  font-family: 'JetBrains Mono', monospace;
+}
+.vol-gap-val { font-size: 15px; font-weight: 600; }
+.vol-gap-lbl { font-size: 10.5px; color: var(--text-3); }
+
+/* ─── ZONE HEATMAP ─────────────────────────────────────────── */
+.heatmap {
+  background: linear-gradient(145deg, #E8F3EE, #D4EBE1);
+  border-radius: var(--radius-md);
+  height: 200px;
+  position: relative;
+  overflow: hidden;
+}
+.heatmap::before {
+  content: '';
+  position: absolute; inset: 0;
+  background: radial-gradient(circle at 20% 30%, rgba(216,90,48,.08) 0%, transparent 50%),
+              radial-gradient(circle at 65% 28%, rgba(192,123,26,.06) 0%, transparent 40%),
+              radial-gradient(circle at 70% 70%, rgba(216,90,48,.07) 0%, transparent 40%);
+}
+.zone-node {
+  position: absolute;
+  border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 10px; font-weight: 700;
+  cursor: pointer;
+  transition: all .2s;
+  border: 2px solid;
+  box-shadow: var(--shadow-sm);
+}
+.zone-node:hover { transform: scale(1.2); z-index: 10; box-shadow: var(--shadow-md); }
+.zone-node-tooltip {
+  display: none;
+  position: absolute;
+  bottom: calc(100% + 6px);
+  left: 50%; transform: translateX(-50%);
+  background: var(--text-1); color: white;
+  padding: 5px 10px; border-radius: var(--radius-sm);
+  font-size: 11px; font-weight: 400; white-space: nowrap;
+  pointer-events: none;
+}
+.zone-node:hover .zone-node-tooltip { display: block; }
+.map-legend {
+  position: absolute; bottom: 10px; right: 12px;
+  display: flex; gap: 12px; font-size: 10.5px;
+}
+.legend-item { display: flex; align-items: center; gap: 4px; }
+.legend-dot { width: 8px; height: 8px; border-radius: 50%; }
+
+/* ─── PROGRESS BARS ─────────────────────────────────────────── */
+.prog-row { margin-bottom: 12px; }
+.prog-row:last-child { margin-bottom: 0; }
+.prog-head { display: flex; justify-content: space-between; font-size: 12.5px; color: var(--text-2); margin-bottom: 5px; }
+.prog-track { height: 7px; background: var(--bg); border-radius: 4px; overflow: hidden; }
+.prog-fill { height: 100%; border-radius: 4px; transition: width .6s ease; }
+
+/* ─── TIMELINE ─────────────────────────────────────────────── */
+.tl-item {
+  display: flex; gap: 14px;
+  padding: 11px 0;
+  border-bottom: 1px solid var(--border);
+  position: relative;
+}
+.tl-item:last-child { border-bottom: none; }
+.tl-dot {
+  width: 32px; height: 32px; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  flex-shrink: 0; font-size: 13px; font-weight: 600;
+}
+.tl-body { flex: 1; min-width: 0; }
+.tl-title { font-size: 13px; font-weight: 500; color: var(--text-1); }
+.tl-sub { font-size: 12px; color: var(--text-3); margin-top: 2px; }
+.tl-time {
+  font-size: 11px; color: var(--text-3);
+  font-family: 'JetBrains Mono', monospace;
+  flex-shrink: 0;
+  padding-top: 2px;
+}
+
+/* ─── VOLUNTEER CARDS ─────────────────────────────────────────── */
+.vol-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 14px; }
+.vol-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: 16px;
+  box-shadow: var(--shadow-sm);
+  display: flex; flex-direction: column; gap: 10px;
+  transition: var(--transition);
+}
+.vol-card:hover { box-shadow: var(--shadow-md); transform: translateY(-2px); }
+.vol-card-head { display: flex; align-items: flex-start; gap: 11px; }
+.vol-avatar {
+  width: 42px; height: 42px; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 15px; font-weight: 700; color: white;
+  flex-shrink: 0; position: relative;
+}
+.avail-ring {
+  position: absolute; bottom: -1px; right: -1px;
+  width: 13px; height: 13px; border-radius: 50%;
+  border: 2px solid white;
+}
+.avail-ring.on { background: var(--teal); }
+.avail-ring.off { background: var(--text-3); }
+.vol-info { flex: 1; min-width: 0; }
+.vol-name { font-size: 14px; font-weight: 600; color: var(--text-1); }
+.vol-zone { font-size: 12px; color: var(--text-3); margin-top: 1px; }
+.vol-avail-label { font-size: 11px; font-weight: 500; margin-top: 2px; }
+.avail-yes { color: var(--teal); }
+.avail-no  { color: var(--text-3); }
+.vol-skills { display: flex; flex-wrap: wrap; gap: 4px; }
+.vol-card-footer { display: flex; justify-content: space-between; align-items: center; }
+.vol-missions { font-size: 12px; color: var(--text-3); }
+
+/* ─── MATCHING ENGINE ─────────────────────────────────────────── */
+.match-hero {
+  background: linear-gradient(135deg, var(--teal-dark), var(--teal));
+  border-radius: var(--radius-lg);
+  padding: 22px 24px;
+  margin-bottom: 16px;
+  color: white;
+  position: relative;
+  overflow: hidden;
+}
+.match-hero::after {
+  content: '';
+  position: absolute;
+  top: -30px; right: -30px;
+  width: 130px; height: 130px;
+  border-radius: 50%;
+  background: rgba(255,255,255,.06);
+}
+.match-score-big {
+  font-family: 'Syne', sans-serif;
+  font-size: 48px; font-weight: 800;
+  line-height: 1; letter-spacing: -1px;
+}
+.match-label { font-size: 12px; opacity: .7; margin-top: 4px; font-weight: 500; text-transform: uppercase; letter-spacing: .06em; }
+.match-reason { font-size: 13.5px; margin-top: 12px; opacity: .9; line-height: 1.5; }
+
+.match-vol-row {
+  display: flex; align-items: center; gap: 12px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--border);
+  transition: var(--transition);
+}
+.match-vol-row:last-child { border-bottom: none; }
+.match-rank {
+  width: 26px; height: 26px; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 12px; font-weight: 700;
+  flex-shrink: 0;
+}
+.rank-1 { background: var(--teal-light); color: var(--teal-dark); }
+.rank-2 { background: var(--bg); color: var(--text-2); }
+.rank-3 { background: var(--bg); color: var(--text-2); }
+.match-pct {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 15px; font-weight: 600;
+  min-width: 44px; text-align: right;
+}
+.pct-high { color: var(--teal); }
+.pct-mid  { color: var(--amber); }
+.pct-low  { color: var(--text-3); }
+
+/* ─── AI BOX ─────────────────────────────────────────────── */
+.ai-panel {
+  background: linear-gradient(135deg, #F3F2FE, #EEEDFD);
+  border: 1px solid rgba(80,70,228,.12);
+  border-radius: var(--radius-lg);
+  padding: 16px 18px;
+  margin-top: 16px;
+}
+.ai-chip {
+  display: inline-flex; align-items: center; gap: 5px;
+  font-size: 11px; font-weight: 600;
+  background: var(--indigo);
+  color: white;
+  padding: 3px 9px; border-radius: 20px;
+  margin-bottom: 10px;
+}
+.ai-chip svg { width: 11px; height: 11px; }
+.ai-body { font-size: 13px; color: var(--text-1); line-height: 1.6; }
+.ai-action-row { display: flex; justify-content: space-between; align-items: center; padding: 9px 0; border-bottom: 1px solid rgba(80,70,228,.1); }
+.ai-action-row:last-child { border-bottom: none; }
+.ai-action-text { font-size: 13px; color: var(--text-1); }
+
+/* ─── INTAKE / UPLOAD ─────────────────────────────────────────── */
+.upload-zone {
+  border: 2px dashed var(--border-mid);
+  border-radius: var(--radius-lg);
+  padding: 32px 24px;
+  text-align: center;
+  cursor: pointer;
+  transition: var(--transition);
+  background: var(--surface-2);
+  margin-bottom: 14px;
+}
+.upload-zone:hover, .upload-zone.drag { border-color: var(--teal); background: var(--teal-light); }
+.upload-icon { font-size: 32px; margin-bottom: 10px; }
+.upload-label { font-size: 14px; font-weight: 500; color: var(--text-1); }
+.upload-sub { font-size: 12px; color: var(--text-3); margin-top: 4px; }
+.source-btn {
+  display: flex; align-items: center; gap: 10px;
+  padding: 11px 14px;
+  border: 1px solid var(--border-mid);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  cursor: pointer; width: 100%;
+  transition: var(--transition);
+  font-size: 13px; font-weight: 500; color: var(--text-1);
+  font-family: inherit; text-align: left;
+  margin-bottom: 8px;
+}
+.source-btn:last-child { margin-bottom: 0; }
+.source-btn:hover { border-color: var(--teal); background: var(--teal-light); color: var(--teal-dark); }
+.source-icon {
+  width: 32px; height: 32px; border-radius: var(--radius-sm);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 16px; flex-shrink: 0;
+}
+
+/* ─── PIPELINE STEPS ─────────────────────────────────────────── */
+.pipeline {
+  display: flex; gap: 0;
+  align-items: stretch;
+  margin-bottom: 16px;
+  overflow: hidden;
+  border-radius: var(--radius-md);
+}
+.pipe-step {
+  flex: 1;
+  padding: 14px 12px;
+  display: flex; flex-direction: column; align-items: center; gap: 6px;
+  text-align: center;
+  position: relative;
+  transition: var(--transition);
+}
+.pipe-step::after {
+  content: '→';
+  position: absolute; right: -8px; top: 50%; transform: translateY(-50%);
+  font-size: 14px; color: var(--text-3); z-index: 2;
+}
+.pipe-step:last-child::after { display: none; }
+.pipe-icon {
+  width: 36px; height: 36px; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 16px;
+}
+.pipe-label { font-size: 12px; font-weight: 600; color: var(--text-1); }
+.pipe-sub { font-size: 10.5px; color: var(--text-3); }
+.pipe-step.done .pipe-icon { box-shadow: 0 0 0 4px rgba(29,158,117,.15); }
+.pipe-step.active .pipe-icon { animation: pipeGlow 1.5s ease-in-out infinite; }
+@keyframes pipeGlow {
+  0%,100% { box-shadow: 0 0 0 4px rgba(80,70,228,.1); }
+  50% { box-shadow: 0 0 0 8px rgba(80,70,228,.15); }
+}
+
+/* ─── DIVIDER ─────────────────────────────────────────────── */
+.section-title {
+  font-size: 13px; font-weight: 600; color: var(--text-2);
+  margin-bottom: 14px;
+  display: flex; align-items: center; gap: 8px;
+}
+.section-title::after {
+  content: ''; flex: 1; height: 1px; background: var(--border);
+}
+
+/* ─── EMPTY STATE ─────────────────────────────────────────── */
+.empty-state {
+  display: flex; flex-direction: column; align-items: center;
+  padding: 48px 24px; color: var(--text-3); text-align: center;
+}
+.empty-icon { font-size: 40px; margin-bottom: 12px; }
+.empty-title { font-size: 14px; font-weight: 500; color: var(--text-2); margin-bottom: 4px; }
+.empty-sub { font-size: 13px; }
+
+/* ─── TOAST NOTIFICATION ─────────────────────────────────── */
+.toast-wrap {
+  position: fixed; bottom: 24px; right: 24px; z-index: 999;
+  display: flex; flex-direction: column; gap: 10px; pointer-events: none;
+}
+.toast {
+  background: var(--text-1); color: white;
+  padding: 12px 18px; border-radius: var(--radius-md);
+  font-size: 13px; font-weight: 500;
+  box-shadow: var(--shadow-lg);
+  display: flex; align-items: center; gap: 10px;
+  animation: toastIn .25s ease;
+  pointer-events: all;
+  max-width: 320px;
+}
+.toast.success { border-left: 3px solid var(--teal); }
+.toast.warning { border-left: 3px solid var(--amber); }
+@keyframes toastIn {
+  from { opacity: 0; transform: translateX(20px); }
+  to   { opacity: 1; transform: translateX(0); }
+}
+@keyframes toastOut {
+  to { opacity: 0; transform: translateX(20px); }
+}
+
+/* ─── MOBILE ──────────────────────────────────────────────── */
+@media (max-width: 768px) {
+  .sidebar { display: none; }
+  .g4 { grid-template-columns: 1fr 1fr; }
+  .g2 { grid-template-columns: 1fr; }
+  .g3 { grid-template-columns: 1fr; }
+  .g2-3 { grid-template-columns: 1fr; }
+  .page { padding: 16px; }
+}
+@media (max-width: 480px) {
+  .g4 { grid-template-columns: 1fr; }
+  .topbar-chips .chip:not(:first-child) { display: none; }
+}
+</style>
+</head>
+<body>
+
+<div class="app">
+
+  <!-- ── SIDEBAR ── -->
+  <aside class="sidebar">
+    <div class="sidebar-brand">
+      <div class="brand-logo">
+        <div class="brand-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.2" stroke-linecap="round">
+            <path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/>
+          </svg>
+        </div>
+        <div>
+          <div class="brand-name">ImpactAlloc</div>
+          <div class="brand-tagline">AI · NGO Coordination</div>
+        </div>
+      </div>
+    </div>
+
+    <nav class="sidebar-nav">
+      <div class="nav-section-label">Platform</div>
+      <button class="nav-item active" onclick="navigate('overview', this)">
+        <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+          <rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/>
+          <rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/>
+        </svg>
+        Overview
+      </button>
+      <button class="nav-item" onclick="navigate('needs', this)">
+        <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+          <path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h11"/>
+        </svg>
+        Community Needs
+        <span class="nav-badge">3</span>
+      </button>
+      <button class="nav-item" onclick="navigate('volunteers', this)">
+        <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+          <path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/>
+          <path d="M23 21v-2a4 4 0 00-3-3.87"/><path d="M16 3.13a4 4 0 010 7.75"/>
+        </svg>
+        Volunteers
+      </button>
+      <button class="nav-item" onclick="navigate('matching', this)">
+        <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+          <circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/>
+          <path d="M11 8v6M8 11h6"/>
+        </svg>
+        Smart Matching
+        <span class="nav-badge warn">!</span>
+      </button>
+      <button class="nav-item" onclick="navigate('intake', this)">
+        <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+          <path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/>
+          <polyline points="14 2 14 8 20 8"/><line x1="12" y1="18" x2="12" y2="12"/>
+          <line x1="9" y1="15" x2="15" y2="15"/>
+        </svg>
+        Data Intake
+      </button>
+
+      <div class="nav-section-label" style="margin-top:8px;">System</div>
+      <button class="nav-item">
+        <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+          <path d="M18 20V10M12 20V4M6 20v-6"/>
+        </svg>
+        Analytics
+      </button>
+      <button class="nav-item">
+        <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+          <circle cx="12" cy="12" r="3"/><path d="M19.07 4.93a10 10 0 010 14.14M4.93 4.93a10 10 0 000 14.14"/>
+        </svg>
+        Alerts
+      </button>
+    </nav>
+
+    <div class="sidebar-footer">
+      <div class="user-pill">
+        <div class="user-avatar">SC</div>
+        <div>
+          <div class="user-name">Sarah Chen</div>
+          <div class="user-role">NGO Coordinator</div>
+        </div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- ── MAIN ── -->
+  <div class="main">
+
+    <!-- TOPBAR -->
+    <header class="topbar">
+      <div class="topbar-title" id="topbar-title">Overview Dashboard</div>
+      <div class="topbar-chips">
+        <div class="chip chip-red">
+          <div class="status-dot" style="background:var(--red);box-shadow:0 0 0 3px var(--red-bg);"></div>
+          3 Critical needs
+        </div>
+        <div class="chip chip-teal">
+          <div class="status-dot"></div>
+          System live
+        </div>
+        <button class="chip chip-outline" onclick="showToast('Opening AI assistant...', 'success')">
+          ✦ Ask AI
+        </button>
+      </div>
+    </header>
+
+    <div class="page-area">
+
+      <!-- ══════════════════════════════════════════════════════
+           PAGE: OVERVIEW
+      ══════════════════════════════════════════════════════ -->
+      <div class="page active" id="page-overview">
+
+        <!-- KPI ROW -->
+        <div class="g4 mb24">
+          <div class="kpi">
+            <div class="kpi-accent" style="background:var(--red);"></div>
+            <div class="kpi-icon" style="background:var(--red-bg);">
+              <svg viewBox="0 0 24 24" fill="none" stroke="var(--red)" stroke-width="2.2" stroke-linecap="round">
+                <path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/>
+                <line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/>
+              </svg>
+            </div>
+            <div class="kpi-value">47</div>
+            <div class="kpi-label">Active needs</div>
+            <div class="kpi-delta delta-down">⬆ 12 critical unresolved</div>
+          </div>
+          <div class="kpi">
+            <div class="kpi-accent" style="background:var(--teal);"></div>
+            <div class="kpi-icon" style="background:var(--teal-light);">
+              <svg viewBox="0 0 24 24" fill="none" stroke="var(--teal)" stroke-width="2.2" stroke-linecap="round">
+                <path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/>
+                <path d="M23 21v-2a4 4 0 00-3-3.87"/><path d="M16 3.13a4 4 0 010 7.75"/>
+              </svg>
+            </div>
+            <div class="kpi-value">134</div>
+            <div class="kpi-label">Volunteers available</div>
+            <div class="kpi-delta delta-up">↑ 89 currently matched</div>
+          </div>
+          <div class="kpi">
+            <div class="kpi-accent" style="background:var(--teal);"></div>
+            <div class="kpi-icon" style="background:var(--teal-light);">
+              <svg viewBox="0 0 24 24" fill="none" stroke="var(--teal)" stroke-width="2.2" stroke-linecap="round">
+                <polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/>
+              </svg>
+            </div>
+            <div class="kpi-value">76%</div>
+            <div class="kpi-label">Match rate</div>
+            <div class="kpi-delta delta-up">↑ +8% this week</div>
+          </div>
+          <div class="kpi">
+            <div class="kpi-accent" style="background:var(--amber);"></div>
+            <div class="kpi-icon" style="background:var(--amber-bg);">
+              <svg viewBox="0 0 24 24" fill="none" stroke="var(--amber)" stroke-width="2.2" stroke-linecap="round">
+                <circle cx="12" cy="12" r="10"/>
+                <line x1="2" y1="12" x2="22" y2="12"/>
+                <path d="M12 2a15.3 15.3 0 014 10 15.3 15.3 0 01-4 10 15.3 15.3 0 01-4-10 15.3 15.3 0 014-10z"/>
+              </svg>
+            </div>
+            <div class="kpi-value">9/12</div>
+            <div class="kpi-label">Zones covered</div>
+            <div class="kpi-delta delta-warn">⚠ 3 under-served zones</div>
+          </div>
+        </div>
+
+        <div class="g2 mb16">
+          <!-- ZONE HEATMAP -->
+          <div class="card">
+            <div class="card-header">
+              <div class="card-title">Zone urgency map</div>
+              <button class="card-action">View all zones →</button>
+            </div>
+            <div class="heatmap">
+              <!-- Zone nodes -->
+              <div class="zone-node" style="width:46px;height:46px;left:12%;top:18%;background:var(--red-bg);color:var(--red);border-color:var(--red);">
+                Z1<div class="zone-node-tooltip">Zone 1 · Insulin shortage · CRITICAL</div>
+              </div>
+              <div class="zone-node" style="width:38px;height:38px;left:30%;top:52%;background:var(--green-bg);color:var(--green);border-color:var(--green);">
+                Z2<div class="zone-node-tooltip">Zone 2 · Elderly care · Medium</div>
+              </div>
+              <div class="zone-node" style="width:36px;height:36px;left:48%;top:64%;background:var(--amber-bg);color:var(--amber);border-color:var(--amber);">
+                Z3<div class="zone-node-tooltip">Zone 3 · Mental health · High</div>
+              </div>
+              <div class="zone-node" style="width:42px;height:42px;left:44%;top:14%;background:var(--amber-bg);color:var(--amber);border-color:var(--amber);">
+                Z4<div class="zone-node-tooltip">Zone 4 · Food distribution · High</div>
+              </div>
+              <div class="zone-node" style="width:34px;height:34px;left:62%;top:55%;background:var(--green-bg);color:var(--green);border-color:var(--green);">
+                Z5<div class="zone-node-tooltip">Zone 5 · Home repair · Medium</div>
+              </div>
+              <div class="zone-node" style="width:36px;height:36px;left:30%;top:24%;background:var(--green-bg);color:var(--green);border-color:var(--green);">
+                Z6<div class="zone-node-tooltip">Zone 6 · Education · High</div>
+              </div>
+              <div class="zone-node" style="width:46px;height:46px;left:66%;top:22%;background:var(--red-bg);color:var(--red);border-color:var(--red);">
+                Z7<div class="zone-node-tooltip">Zone 7 · Emergency shelter · CRITICAL</div>
+              </div>
+              <div class="zone-node" style="width:32px;height:32px;left:18%;top:66%;background:var(--green-bg);color:var(--green);border-color:var(--green);">
+                Z8<div class="zone-node-tooltip">Zone 8 · Low urgency</div>
+              </div>
+              <div class="zone-node" style="width:38px;height:38px;left:78%;top:54%;background:var(--amber-bg);color:var(--amber);border-color:var(--amber);">
+                Z9<div class="zone-node-tooltip">Zone 9 · Weekly food run · High</div>
+              </div>
+              <div class="map-legend">
+                <div class="legend-item"><div class="legend-dot" style="background:var(--red);"></div><span style="font-size:10.5px;color:var(--text-2);">Critical</span></div>
+                <div class="legend-item"><div class="legend-dot" style="background:var(--amber);"></div><span style="font-size:10.5px;color:var(--text-2);">High</span></div>
+                <div class="legend-item"><div class="legend-dot" style="background:var(--green);"></div><span style="font-size:10.5px;color:var(--text-2);">Medium</span></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- CATEGORY BREAKDOWN -->
+          <div class="card">
+            <div class="card-header">
+              <div class="card-title">Needs by category</div>
+              <span style="font-size:12px;color:var(--text-3);">47 total</span>
+            </div>
+            <div class="prog-row">
+              <div class="prog-head"><span>Medical assistance</span><span style="font-weight:600;">18</span></div>
+              <div class="prog-track"><div class="prog-fill" style="width:80%;background:var(--red);"></div></div>
+            </div>
+            <div class="prog-row">
+              <div class="prog-head"><span>Food distribution</span><span style="font-weight:600;">14</span></div>
+              <div class="prog-track"><div class="prog-fill" style="width:60%;background:var(--amber);"></div></div>
+            </div>
+            <div class="prog-row">
+              <div class="prog-head"><span>Shelter &amp; housing</span><span style="font-weight:600;">9</span></div>
+              <div class="prog-track"><div class="prog-fill" style="width:38%;background:var(--indigo);"></div></div>
+            </div>
+            <div class="prog-row">
+              <div class="prog-head"><span>Education support</span><span style="font-weight:600;">4</span></div>
+              <div class="prog-track"><div class="prog-fill" style="width:17%;background:var(--teal);"></div></div>
+            </div>
+            <div class="prog-row">
+              <div class="prog-head"><span>Elderly care</span><span style="font-weight:600;">2</span></div>
+              <div class="prog-track"><div class="prog-fill" style="width:9%;background:var(--sky);"></div></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ACTIVITY TIMELINE -->
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">Activity log</div>
+            <button class="card-action">View all →</button>
+          </div>
+          <div class="tl-item">
+            <div class="tl-dot" style="background:var(--teal-light);color:var(--teal);">✓</div>
+            <div class="tl-body">
+              <div class="tl-title">3 volunteers matched to Zone 7 shelter crisis</div>
+              <div class="tl-sub">Auto-matched · Skills: construction, logistics</div>
+            </div>
+            <div class="tl-time">14m ago</div>
+          </div>
+          <div class="tl-item">
+            <div class="tl-dot" style="background:var(--red-bg);color:var(--red);">!</div>
+            <div class="tl-body">
+              <div class="tl-title">New critical need flagged: Zone 1 — insulin shortage</div>
+              <div class="tl-sub">Field report uploaded · Awaiting volunteer match</div>
+            </div>
+            <div class="tl-time">1h ago</div>
+          </div>
+          <div class="tl-item">
+            <div class="tl-dot" style="background:var(--indigo-bg);color:var(--indigo);">AI</div>
+            <div class="tl-body">
+              <div class="tl-title">Survey batch processed: 42 responses from East Ward</div>
+              <div class="tl-sub">AI extraction complete · 7 new needs identified · 2 duplicates removed</div>
+            </div>
+            <div class="tl-time">3h ago</div>
+          </div>
+          <div class="tl-item">
+            <div class="tl-dot" style="background:var(--amber-bg);color:var(--amber);">V</div>
+            <div class="tl-body">
+              <div class="tl-title">Priya Nair registered as volunteer — medical, Zone 1 &amp; 3</div>
+              <div class="tl-sub">Self-registered via web form · Profile verified</div>
+            </div>
+            <div class="tl-time">5h ago</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ══════════════════════════════════════════════════════
+           PAGE: COMMUNITY NEEDS
+      ══════════════════════════════════════════════════════ -->
+      <div class="page" id="page-needs">
+        <div class="search-row">
+          <div class="input-wrap">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/></svg>
+            <input class="inp" type="text" placeholder="Search by name, zone, or category..." id="need-search" oninput="filterNeeds()">
+          </div>
+          <select class="sel" id="need-filter-urg" onchange="filterNeeds()">
+            <option value="all">All urgency</option>
+            <option value="critical">Critical</option>
+            <option value="high">High</option>
+            <option value="medium">Medium</option>
+          </select>
+          <select class="sel" id="need-filter-cat" onchange="filterNeeds()">
+            <option value="all">All categories</option>
+            <option value="Medical">Medical</option>
+            <option value="Food">Food</option>
+            <option value="Shelter">Shelter</option>
+            <option value="Education">Education</option>
+            <option value="Elderly care">Elderly care</option>
+          </select>
+          <button class="btn btn-primary btn-sm" onclick="navigate('intake', document.querySelector('.nav-item:nth-child(6)'))">
+            + Add need
+          </button>
+        </div>
+
+        <div class="card mb16">
+          <div class="card-header">
+            <div class="card-title">All community needs <span id="needs-count" style="font-style:normal;text-transform:none;letter-spacing:0;font-weight:400;color:var(--text-3);font-size:12px;margin-left:4px;"></span></div>
+            <div style="display:flex;gap:8px;align-items:center;">
+              <span style="font-size:12px;color:var(--text-3);">Sort:</span>
+              <button class="btn btn-ghost btn-xs" onclick="sortNeeds('urgency')" style="font-size:11px;">Urgency ↑</button>
+              <button class="btn btn-ghost btn-xs" onclick="sortNeeds('gap')" style="font-size:11px;">Vol. gap</button>
+            </div>
+          </div>
+          <div id="needs-rows"></div>
+        </div>
+
+        <div class="ai-panel">
+          <div class="ai-chip">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>
+            AI Insight
+          </div>
+          <div class="ai-body">Medical needs in Zone 1 have increased <strong>40%</strong> over 2 weeks. Based on survey intake patterns, we project <strong>5–8 additional cases</strong> by next Friday. Consider pre-positioning 2–3 medical volunteers now to reduce response lag.</div>
+          <button class="btn btn-ghost btn-sm" style="margin-top:12px;font-size:12px;" onclick="showToast('Opening full Zone 1 analysis...', 'success')">View full predictive analysis →</button>
+        </div>
+      </div>
+
+      <!-- ══════════════════════════════════════════════════════
+           PAGE: VOLUNTEERS
+      ══════════════════════════════════════════════════════ -->
+      <div class="page" id="page-volunteers">
+        <div class="search-row">
+          <div class="input-wrap">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/></svg>
+            <input class="inp" type="text" placeholder="Search by name or skill..." id="vol-search" oninput="filterVols()">
+          </div>
+          <select class="sel" id="vol-filter-zone" onchange="filterVols()">
+            <option value="all">All zones</option>
+            <option value="Zone 1">Zone 1</option>
+            <option value="Zone 2">Zone 2</option>
+            <option value="Zone 3">Zone 3</option>
+            <option value="Zone 4">Zone 4</option>
+            <option value="Zone 7">Zone 7</option>
+            <option value="Zone 9">Zone 9</option>
+          </select>
+          <select class="sel" id="vol-filter-avail" onchange="filterVols()">
+            <option value="all">All availability</option>
+            <option value="available">Available</option>
+            <option value="busy">Busy</option>
+          </select>
+          <button class="btn btn-primary btn-sm" onclick="showToast('Volunteer registration form opened!', 'success')">+ Add volunteer</button>
+        </div>
+
+        <div id="vol-grid" class="vol-grid"></div>
+
+        <div id="vol-empty" class="empty-state" style="display:none;">
+          <div class="empty-icon">🙋</div>
+          <div class="empty-title">No volunteers match your filters</div>
+          <div class="empty-sub">Try adjusting your search or filters</div>
+        </div>
+      </div>
+
+      <!-- ══════════════════════════════════════════════════════
+           PAGE: SMART MATCHING
+      ══════════════════════════════════════════════════════ -->
+      <div class="page" id="page-matching">
+        <div class="g2-3">
+          <div>
+            <div class="card mb16">
+              <div class="card-header">
+                <div class="card-title">Select a need</div>
+              </div>
+              <select class="sel sel-full" id="match-need" onchange="runMatch()" style="margin-bottom:12px;">
+                <option value="">— Choose a community need —</option>
+                <option value="insulin">Zone 1 · Insulin shortage — Critical</option>
+                <option value="shelter">Zone 7 · Emergency shelter setup — Critical</option>
+                <option value="food">Zone 4 · Post-flood meal distribution — Critical</option>
+                <option value="elderly">Zone 2 · Elderly welfare checks — High</option>
+                <option value="school">Zone 6 · School supply distribution — High</option>
+                <option value="mental">Zone 3 · Mental health counseling — High</option>
+              </select>
+              <div id="match-empty-hint" style="text-align:center;padding:28px 0;color:var(--text-3);font-size:13px;">
+                Select a need above to see AI-matched volunteers
+              </div>
+            </div>
+
+            <div class="ai-panel">
+              <div class="ai-chip">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>
+                Smart Allocation Tips
+              </div>
+              <div class="ai-action-row">
+                <div class="ai-action-text">Pre-assign 2 medical volunteers to Zone 1 for weekends</div>
+                <button class="btn btn-ghost btn-xs" onclick="showToast('Allocation confirmed ✓', 'success')">Confirm</button>
+              </div>
+              <div class="ai-action-row">
+                <div class="ai-action-text">Reroute food volunteers: Zone 5 → Zone 4 (higher urgency)</div>
+                <button class="btn btn-ghost btn-xs" onclick="showToast('Rerouting initiated ✓', 'success')">Confirm</button>
+              </div>
+              <div class="ai-action-row">
+                <div class="ai-action-text">Send outreach to 12 unmatched volunteers in Zone 3</div>
+                <button class="btn btn-ghost btn-xs" onclick="showToast('Draft message opened...', 'success')">Draft msg →</button>
+              </div>
+            </div>
+          </div>
+
+          <div id="match-results-panel" style="display:none;">
+            <div class="match-hero mb16" id="match-hero">
+              <div style="display:flex;justify-content:space-between;align-items:flex-start;">
+                <div>
+                  <div class="match-label">Top AI match found</div>
+                  <div class="match-score-big" id="match-score">—</div>
+                </div>
+                <div style="background:rgba(255,255,255,.15);border-radius:var(--radius-md);padding:8px 14px;text-align:center;">
+                  <div style="font-size:10px;opacity:.7;text-transform:uppercase;letter-spacing:.06em;margin-bottom:2px;">Confidence</div>
+                  <div style="font-size:18px;font-weight:700;" id="match-conf">High</div>
+                </div>
+              </div>
+              <div class="match-reason" id="match-reason"></div>
+            </div>
+            <div class="card">
+              <div class="card-header">
+                <div class="card-title">Ranked volunteer suggestions</div>
+              </div>
+              <div id="match-list"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ══════════════════════════════════════════════════════
+           PAGE: DATA INTAKE
+      ══════════════════════════════════════════════════════ -->
+      <div class="page" id="page-intake">
+        <div class="g2 mb16">
+          <div>
+            <div class="card mb16">
+              <div class="card-header">
+                <div class="card-title">Upload field data</div>
+              </div>
+              <div class="upload-zone" id="upload-zone"
+                ondragover="event.preventDefault();this.classList.add('drag')"
+                ondragleave="this.classList.remove('drag')"
+                ondrop="handleDrop(event)"
+                onclick="showToast('File browser opened...', 'success')">
+                <div class="upload-icon">📂</div>
+                <div class="upload-label">Drop files here, or click to browse</div>
+                <div class="upload-sub">Supports PDF, JPG, PNG, CSV, Excel &mdash; up to 50MB</div>
+              </div>
+              <div class="section-title">Connect a data source</div>
+              <button class="source-btn" onclick="showToast('Connecting to Google Forms...', 'success')">
+                <div class="source-icon" style="background:#FEE8E6;">📋</div>
+                <div>
+                  <div style="font-weight:600;">Google Forms</div>
+                  <div style="font-size:11px;color:var(--text-3);">Sync form responses automatically</div>
+                </div>
+                <svg style="margin-left:auto;width:14px;height:14px;color:var(--text-3);" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 17L17 7M7 7h10v10"/></svg>
+              </button>
+              <button class="source-btn" onclick="showToast('Connecting to KoboToolbox...', 'success')">
+                <div class="source-icon" style="background:#E8F5E9;">📊</div>
+                <div>
+                  <div style="font-weight:600;">KoboToolbox</div>
+                  <div style="font-size:11px;color:var(--text-3);">NGO field survey platform</div>
+                </div>
+                <svg style="margin-left:auto;width:14px;height:14px;color:var(--text-3);" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 17L17 7M7 7h10v10"/></svg>
+              </button>
+              <button class="source-btn" onclick="showToast('CSV import dialog opened...', 'success')">
+                <div class="source-icon" style="background:#E8F0FE;">📑</div>
+                <div>
+                  <div style="font-weight:600;">CSV / Excel import</div>
+                  <div style="font-size:11px;color:var(--text-3);">Bulk upload structured data</div>
+                </div>
+                <svg style="margin-left:auto;width:14px;height:14px;color:var(--text-3);" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 17L17 7M7 7h10v10"/></svg>
+              </button>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <div class="card-title">AI extraction pipeline</div>
+              <button class="btn btn-primary btn-xs" onclick="simulatePipeline()">▶ Run pipeline</button>
+            </div>
+
+            <div class="pipeline" id="pipeline-steps">
+              <div class="pipe-step done" style="background:var(--teal-light);">
+                <div class="pipe-icon" style="background:var(--teal-light);">📥</div>
+                <div class="pipe-label">Ingest &amp; OCR</div>
+                <div class="pipe-sub">Scan &amp; extract text</div>
+              </div>
+              <div class="pipe-step done" style="background:var(--indigo-bg);">
+                <div class="pipe-icon" style="background:var(--indigo-bg);">🔍</div>
+                <div class="pipe-label">Entity Extract</div>
+                <div class="pipe-sub">ID need, zone, urgency</div>
+              </div>
+              <div class="pipe-step active" style="background:var(--amber-bg);">
+                <div class="pipe-icon" style="background:var(--amber-bg);">🔀</div>
+                <div class="pipe-label">Deduplicate</div>
+                <div class="pipe-sub">Merge duplicate reports</div>
+              </div>
+              <div class="pipe-step" style="background:var(--sky-bg);">
+                <div class="pipe-icon" style="background:var(--sky-bg);">⭐</div>
+                <div class="pipe-label">Priority Score</div>
+                <div class="pipe-sub">Auto-rank &amp; alert</div>
+              </div>
+            </div>
+
+            <div class="section-title" style="margin-top:8px;">Recent intake log</div>
+            <div class="tl-item">
+              <div class="tl-dot" style="background:var(--teal-light);color:var(--teal);">✓</div>
+              <div class="tl-body">
+                <div class="tl-title">42 survey responses — East Ward</div>
+                <div class="tl-sub">7 new needs identified · 2 duplicates removed</div>
+              </div>
+              <span class="badge badge-done">Done</span>
+            </div>
+            <div class="tl-item">
+              <div class="tl-dot" style="background:var(--amber-bg);color:var(--amber);">⟳</div>
+              <div class="tl-body">
+                <div class="tl-title">Field report batch #17 — Zone 7 NGO</div>
+                <div class="tl-sub">Entity extraction in progress</div>
+              </div>
+              <span class="badge badge-proc">Processing</span>
+            </div>
+            <div class="tl-item">
+              <div class="tl-dot" style="background:var(--red-bg);color:var(--red);">!</div>
+              <div class="tl-body">
+                <div class="tl-title">Emergency hotline log — 8 new entries</div>
+                <div class="tl-sub">Manual review required before scoring</div>
+              </div>
+              <span class="badge badge-crit">Pending review</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </div><!-- end page-area -->
+  </div><!-- end main -->
+</div><!-- end app -->
+
+<!-- ── TOAST CONTAINER ── -->
+<div class="toast-wrap" id="toast-wrap"></div>
+
+<script>
+/* ─── DATA ─────────────────────────────────────────────────── */
+const needs = [
+  { name:'Insulin & diabetes supplies', zone:'Zone 1', cat:'Medical', urgency:'critical', gap:3 },
+  { name:'Emergency shelter setup', zone:'Zone 7', cat:'Shelter', urgency:'critical', gap:6 },
+  { name:'Post-flood meal distribution', zone:'Zone 4', cat:'Food', urgency:'critical', gap:8 },
+  { name:'Elderly welfare checks', zone:'Zone 2', cat:'Elderly care', urgency:'high', gap:2 },
+  { name:'School supply distribution', zone:'Zone 6', cat:'Education', urgency:'high', gap:4 },
+  { name:'Mental health counseling', zone:'Zone 3', cat:'Medical', urgency:'high', gap:5 },
+  { name:'Weekly grocery run', zone:'Zone 9', cat:'Food', urgency:'medium', gap:2 },
+  { name:'Home repair assistance', zone:'Zone 5', cat:'Shelter', urgency:'medium', gap:3 },
+];
+
+const avatarColors = ['#1D9E75','#5046E4','#C07B1A','#D85A30','#1A6FBF','#7C3AED','#0891B2','#BE185D'];
+
+const vols = [
+  { name:'Priya Nair',    initials:'PN', skills:['Medical','First Aid'],           zone:'Zone 1, 3', avail:true,  missions:12, color:avatarColors[0] },
+  { name:'Ravi Kumar',    initials:'RK', skills:['Logistics','Driving'],            zone:'Zone 4, 7', avail:true,  missions:8,  color:avatarColors[1] },
+  { name:'Aisha Mehta',   initials:'AM', skills:['Counseling','Education'],         zone:'Zone 3, 6', avail:false, missions:21, color:avatarColors[2] },
+  { name:'Samuel Reddy',  initials:'SR', skills:['Construction','Logistics'],       zone:'Zone 7, 5', avail:true,  missions:6,  color:avatarColors[3] },
+  { name:'Kavitha Rao',   initials:'KR', skills:['Nursing','Elderly care'],         zone:'Zone 1, 2', avail:true,  missions:15, color:avatarColors[4] },
+  { name:'Dinesh Babu',   initials:'DB', skills:['Food prep','Driving'],            zone:'Zone 4, 9', avail:true,  missions:9,  color:avatarColors[5] },
+  { name:'Leela Sharma',  initials:'LS', skills:['Education','Counseling'],         zone:'Zone 6, 3', avail:false, missions:4,  color:avatarColors[6] },
+  { name:'Vikram Das',    initials:'VD', skills:['Medical','Nursing','First Aid'],  zone:'Zone 1',    avail:true,  missions:18, color:avatarColors[7] },
+];
+
+const matchDB = {
+  insulin:  { score:'94%', conf:'High', reason:'Zone 1 medical volunteers with nursing and first-aid skills are available this weekend. Skill-zone-time overlap is excellent.', list:[
+    { name:'Priya Nair',   initials:'PN', color:avatarColors[0], score:94, skills:['Medical','First Aid'] },
+    { name:'Kavitha Rao',  initials:'KR', color:avatarColors[4], score:87, skills:['Nursing','Elderly care'] },
+    { name:'Vikram Das',   initials:'VD', color:avatarColors[7], score:82, skills:['Medical','Nursing'] },
+  ]},
+  shelter:  { score:'88%', conf:'High', reason:'Zone 7 volunteers with construction and logistics skills are available immediately. Best match for physical site work.', list:[
+    { name:'Samuel Reddy', initials:'SR', color:avatarColors[3], score:88, skills:['Construction','Logistics'] },
+    { name:'Ravi Kumar',   initials:'RK', color:avatarColors[1], score:72, skills:['Logistics','Driving'] },
+  ]},
+  food:     { score:'91%', conf:'High', reason:'Zone 4 volunteers with food prep and driving skills have 2 open slots this week. Match on skills + zone is near perfect.', list:[
+    { name:'Dinesh Babu',  initials:'DB', color:avatarColors[5], score:91, skills:['Food prep','Driving'] },
+    { name:'Ravi Kumar',   initials:'RK', color:avatarColors[1], score:65, skills:['Logistics','Driving'] },
+  ]},
+  elderly:  { score:'85%', conf:'Medium', reason:'Zone 2 volunteer with dedicated elderly care experience, available on weekdays. Single strong candidate identified.', list:[
+    { name:'Kavitha Rao',  initials:'KR', color:avatarColors[4], score:85, skills:['Nursing','Elderly care'] },
+  ]},
+  school:   { score:'79%', conf:'Medium', reason:'Zone 6 volunteers with education background available on weekends. Counseling skills add secondary value.', list:[
+    { name:'Aisha Mehta',  initials:'AM', color:avatarColors[2], score:79, skills:['Education','Counseling'] },
+    { name:'Leela Sharma', initials:'LS', color:avatarColors[6], score:71, skills:['Education'] },
+  ]},
+  mental:   { score:'82%', conf:'High', reason:'Zone 3 counseling volunteers are a strong match. Consider also Zone 6 volunteers who overlap on counseling skills.', list:[
+    { name:'Aisha Mehta',  initials:'AM', color:avatarColors[2], score:82, skills:['Counseling','Education'] },
+    { name:'Leela Sharma', initials:'LS', color:avatarColors[6], score:68, skills:['Counseling'] },
+  ]},
+};
+
+/* ─── NAVIGATION ────────────────────────────────────────────── */
+const pageTitles = {
+  overview:'Overview Dashboard', needs:'Community Needs', volunteers:'Volunteers',
+  matching:'Smart Matching', intake:'Data Intake'
+};
+
+function navigate(pageId, btn) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  document.getElementById('page-' + pageId).classList.add('active');
+  if (btn) btn.classList.add('active');
+  document.getElementById('topbar-title').textContent = pageTitles[pageId] || pageId;
+}
+
+/* ─── NEEDS RENDERING ───────────────────────────────────────── */
+let currentNeeds = [...needs];
+let sortMode = 'urgency';
+
+const urgencyOrder = { critical: 0, high: 1, medium: 2 };
+const badgeClass = { critical: 'badge-crit', high: 'badge-high', medium: 'badge-med' };
+const gapColor = { critical: 'var(--red)', high: 'var(--amber)', medium: 'var(--green)' };
+
+function sortNeeds(mode) {
+  sortMode = mode;
+  if (mode === 'urgency') {
+    currentNeeds.sort((a,b) => urgencyOrder[a.urgency] - urgencyOrder[b.urgency]);
+  } else {
+    currentNeeds.sort((a,b) => b.gap - a.gap);
+  }
+  renderNeeds(currentNeeds);
+}
+
+function filterNeeds() {
+  const q = document.getElementById('need-search').value.toLowerCase();
+  const fu = document.getElementById('need-filter-urg').value;
+  const fc = document.getElementById('need-filter-cat').value;
+  currentNeeds = needs.filter(n => {
+    const mq = !q || n.name.toLowerCase().includes(q) || n.zone.toLowerCase().includes(q) || n.cat.toLowerCase().includes(q);
+    const mu = fu === 'all' || n.urgency === fu;
+    const mc = fc === 'all' || n.cat === fc;
+    return mq && mu && mc;
+  });
+  sortNeeds(sortMode);
+}
+
+function renderNeeds(list) {
+  const el = document.getElementById('needs-rows');
+  const countEl = document.getElementById('needs-count');
+  if (!list.length) {
+    el.innerHTML = `<div class="empty-state"><div class="empty-icon">🔍</div><div class="empty-title">No needs found</div><div class="empty-sub">Try a different search or filter</div></div>`;
+    countEl.textContent = '';
+    return;
+  }
+  countEl.textContent = `${list.length} of ${needs.length} shown`;
+  el.innerHTML = list.map(n => `
+    <div class="need-row">
+      <span class="badge ${badgeClass[n.urgency]}">${n.urgency}</span>
+      <div style="flex:1;min-width:0;">
+        <div class="need-title">${n.name}</div>
+        <div class="need-meta">${n.zone} &middot; ${n.cat}</div>
+      </div>
+      <div class="vol-gap">
+        <div class="vol-gap-val" style="color:${gapColor[n.urgency]};">-${n.gap}</div>
+        <div class="vol-gap-lbl">vol gap</div>
+      </div>
+      <button class="btn btn-ghost btn-xs" onclick="goToMatch('${n.urgency==='critical'?(n.cat==='Medical'?'insulin':n.cat==='Shelter'?'shelter':'food'):(n.cat==='Elderly care'?'elderly':n.cat==='Education'?'school':'mental')}')">Match →</button>
+    </div>
+  `).join('');
+}
+
+function goToMatch(key) {
+  navigate('matching', document.querySelectorAll('.nav-item')[3]);
+  setTimeout(() => {
+    document.getElementById('match-need').value = key;
+    runMatch();
+  }, 50);
+}
+
+/* ─── VOLUNTEER RENDERING ───────────────────────────────────── */
+function filterVols() {
+  const q = document.getElementById('vol-search').value.toLowerCase();
+  const fz = document.getElementById('vol-filter-zone').value;
+  const fa = document.getElementById('vol-filter-avail').value;
+  const filtered = vols.filter(v => {
+    const mq = !q || v.name.toLowerCase().includes(q) || v.skills.some(s => s.toLowerCase().includes(q));
+    const mz = fz === 'all' || v.zone.includes(fz);
+    const ma = fa === 'all' || (fa === 'available' ? v.avail : !v.avail);
+    return mq && mz && ma;
+  });
+  renderVols(filtered);
+}
+
+function renderVols(list) {
+  const grid = document.getElementById('vol-grid');
+  const empty = document.getElementById('vol-empty');
+  if (!list.length) {
+    grid.innerHTML = '';
+    empty.style.display = 'flex';
+    return;
+  }
+  empty.style.display = 'none';
+  grid.innerHTML = list.map(v => `
+    <div class="vol-card">
+      <div class="vol-card-head">
+        <div class="vol-avatar" style="background:${v.color};">
+          ${v.initials}
+          <div class="avail-ring ${v.avail ? 'on' : 'off'}"></div>
+        </div>
+        <div class="vol-info">
+          <div class="vol-name">${v.name}</div>
+          <div class="vol-zone">${v.zone}</div>
+          <div class="vol-avail-label ${v.avail ? 'avail-yes' : 'avail-no'}">${v.avail ? '● Available' : '○ Busy'}</div>
+        </div>
+      </div>
+      <div class="vol-skills">${v.skills.map(s => `<span class="tag tag-teal">${s}</span>`).join('')}</div>
+      <div class="vol-card-footer">
+        <div class="vol-missions">${v.missions} missions completed</div>
+        ${v.avail ? `<button class="btn btn-primary btn-xs" onclick="navigate('matching', document.querySelectorAll('.nav-item')[3])">Find match</button>` : `<span class="tag" style="font-size:11px;">Unavailable</span>`}
+      </div>
+    </div>
+  `).join('');
+}
+
+/* ─── MATCHING ENGINE ───────────────────────────────────────── */
+function runMatch() {
+  const key = document.getElementById('match-need').value;
+  const panel = document.getElementById('match-results-panel');
+  const hint = document.getElementById('match-empty-hint');
+  if (!key) { panel.style.display = 'none'; hint.style.display = 'block'; return; }
+  const m = matchDB[key];
+  hint.style.display = 'none';
+  panel.style.display = 'block';
+  document.getElementById('match-score').textContent = m.score;
+  document.getElementById('match-conf').textContent = m.conf;
+  document.getElementById('match-reason').textContent = m.reason;
+  document.getElementById('match-list').innerHTML = m.list.map((v, i) => `
+    <div class="match-vol-row">
+      <div class="match-rank rank-${i+1}">${i+1}</div>
+      <div class="vol-avatar" style="background:${v.color};width:34px;height:34px;font-size:12px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:700;color:white;flex-shrink:0;">${v.initials}</div>
+      <div style="flex:1;min-width:0;">
+        <div style="font-size:13.5px;font-weight:600;color:var(--text-1);">${v.name}</div>
+        <div style="display:flex;gap:4px;flex-wrap:wrap;margin-top:3px;">${v.skills.map(s=>`<span class="tag">${s}</span>`).join('')}</div>
+      </div>
+      <div class="match-pct ${v.score >= 85 ? 'pct-high' : v.score >= 70 ? 'pct-mid' : 'pct-low'}">${v.score}%</div>
+      <button class="btn btn-primary btn-sm" onclick="assignVolunteer('${v.name}')">Assign</button>
+    </div>
+  `).join('');
+}
+
+function assignVolunteer(name) {
+  showToast(`${name} assigned successfully ✓`, 'success');
+}
+
+/* ─── INTAKE PIPELINE SIM ───────────────────────────────────── */
+function simulatePipeline() {
+  const steps = document.querySelectorAll('.pipe-step');
+  steps.forEach(s => { s.classList.remove('done', 'active'); s.style.opacity = '.4'; });
+  let i = 0;
+  const run = () => {
+    if (i > 0) { steps[i-1].classList.add('done'); steps[i-1].style.opacity='1'; steps[i-1].classList.remove('active'); }
+    if (i < steps.length) {
+      steps[i].classList.add('active'); steps[i].style.opacity='1';
+      i++; setTimeout(run, 900);
+    } else {
+      showToast('Pipeline complete! 7 new needs extracted.', 'success');
+    }
+  };
+  run();
+}
+
+function handleDrop(e) {
+  e.preventDefault();
+  document.getElementById('upload-zone').classList.remove('drag');
+  const files = e.dataTransfer.files;
+  if (files.length) showToast(`${files.length} file(s) uploaded — processing...`, 'success');
+}
+
+/* ─── TOAST SYSTEM ──────────────────────────────────────────── */
+function showToast(msg, type = 'success') {
+  const wrap = document.getElementById('toast-wrap');
+  const t = document.createElement('div');
+  t.className = `toast ${type}`;
+  t.innerHTML = `<span>${type === 'success' ? '✓' : '⚠'}</span>${msg}`;
+  wrap.appendChild(t);
+  setTimeout(() => { t.style.animation = 'toastOut .25s ease forwards'; setTimeout(() => t.remove(), 280); }, 3000);
+}
+
+/* ─── INIT ──────────────────────────────────────────────────── */
+filterNeeds();
+renderVols(vols);
+</script>
+</body>
+</html>
